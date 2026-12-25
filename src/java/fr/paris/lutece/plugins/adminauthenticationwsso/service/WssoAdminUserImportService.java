@@ -227,7 +227,7 @@ public class WssoAdminUserImportService extends ImportAdminUserService
             };
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_USER_EMAIL_NOT_FOUND, args, locale );
             listMessages.add( new CSVMessageDescriptor(CSVMessageLevel.ERROR, nLineNumber , strErrorMessage ) );
-            AppLogService.error( "Ligne : " + nLineNumber + "  : " + strEmail + " non trouvé dans le LDAP.");
+            AppLogService.info( "Import of WSSO users, line {}: the email is not in the LDAP directory", nLineNumber );
         }
         else if ( userList.size( ) > 1 )
         {
@@ -236,7 +236,7 @@ public class WssoAdminUserImportService extends ImportAdminUserService
             };
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_SEVERAL_SAME_EMAIL, args, locale );
             listMessages.add( new CSVMessageDescriptor(CSVMessageLevel.ERROR, nLineNumber , strErrorMessage ) );
-            AppLogService.error( "Ligne : " + nLineNumber + "  : " + strEmail + " trouvé plusieurs fois dans le LDAP.");
+            AppLogService.info( "Import of WSSO users, line {}: the email is several times in the LDAP directory", nLineNumber );
         }
         else
         {
