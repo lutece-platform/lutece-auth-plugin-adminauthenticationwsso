@@ -370,9 +370,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
             NamingEnumeration userResults = LdapUtil.searchUsers( context, strUserSearchFilter,
                     getUserDnSearchBase(  ), "", _scUserSearchControls );
 
-            AppLogService.debug( this.getClass(  ).toString(  ) + " : Search users - LastName : " +
-                messageFormatParam[0] + "- FirstName : " + messageFormatParam[1] + "- Email : " +
-                messageFormatParam[2] );
+            AppLogService.debug( "Search of users in the directory: by last name, first name and email" );
 
             while ( ( userResults != null ) && userResults.hasMore(  ) )
             {
@@ -390,8 +388,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " + getDebugInfo( strUserSearchFilter ) + " - last name is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no last name" );
                 }
 
                 //First Name
@@ -404,8 +401,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " + getDebugInfo( strUserSearchFilter ) + " - first name is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no first name" );
                 }
 
                 //Email
@@ -418,8 +414,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " + getDebugInfo( strUserSearchFilter ) + " - e-mail is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no e-mail" );
                 }
 
                 //guid
@@ -435,16 +430,14 @@ public class AdminWssoAuthentication implements AdminAuthentication
                     user.setFirstName( strFirstName );
                     user.setEmail( strEmail );
                     userList.add( user );
-                    AppLogService.debug( this.getClass(  ).toString(  ) + " : Result - LastName : " +
-                        user.getLastName(  ) + "- FirstName : " + user.getFirstName(  ) + "- Email : " +
-                        user.getEmail(  ) );
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " + getDebugInfo( strUserSearchFilter ) + " - guid is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no guid" );
                 }
             }
+
+            AppLogService.debug( "Search of users in the directory: " + userList.size(  ) + " result(s)" );
 
             Collections.sort( userList, COMPARATOR_USER );
 
@@ -452,8 +445,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
         }
         catch ( CommunicationException e )
         {
-            AppLogService.error( "Error while searching for users '" + "' with search filter : " +
-                getDebugInfo( strUserSearchFilter ), e );
+            AppLogService.error( "The directory can not be reached, search base : " + getUserDnSearchBase(  ), e );
 
             return null;
         }
@@ -503,7 +495,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
 
             NamingEnumeration userResults = LdapUtil.searchUsers( context, strUserSearchFilter,
                     getUserDnSearchBase(  ), "", _scUserSearchControls );
-            AppLogService.debug( this.getClass(  ).toString(  ) + " : create user - GUID : " + messageFormatParam[0] );
+            AppLogService.debug( "Search of a user in the directory by guid" );
 
             int count = 0;
 
@@ -522,14 +514,14 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 user.setFirstName( strFirstName );
                 user.setEmail( strEmail );
                 count++;
-                AppLogService.debug( this.getClass(  ).toString(  ) + " : Result - LastName : " + user.getLastName(  ) +
-                    "- FirstName : " + user.getFirstName(  ) + "- Email : " + user.getEmail(  ) );
             }
+
+            AppLogService.debug( "Search of a user in the directory: " + count + " result(s)" );
 
             // More than one user found (failure)
             if ( count > 1 )
             {
-                AppLogService.error( "More than one entry in the directory for id " + strId );
+                AppLogService.error( "More than one entry in the directory for a guid" );
 
                 return null;
             }
@@ -538,8 +530,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
         }
         catch ( CommunicationException e )
         {
-            AppLogService.error( "Error while searching for users '" + "' with search filter : " +
-                getDebugInfo( strUserSearchFilter ), e );
+            AppLogService.error( "The directory can not be reached, search base : " + getUserDnSearchBase(  ), e );
 
             return null;
         }
@@ -565,17 +556,6 @@ public class AdminWssoAuthentication implements AdminAuthentication
     private String checkSyntax( String in )
     {
         return ( ( ( in == null ) || ( in.equals( "" ) ) ) ? "*" : in );
-    }
-
-    private String getDebugInfo( String strUserSearchFilter )
-    {
-        StringBuffer sb = new StringBuffer(  );
-        sb.append( "userBase : " );
-        sb.append( getUserDnSearchBase(  ) );
-        sb.append( "\nuserSearch : " );
-        sb.append( strUserSearchFilter );
-
-        return sb.toString(  );
     }
 
     private String getInitialContextProvider(  )

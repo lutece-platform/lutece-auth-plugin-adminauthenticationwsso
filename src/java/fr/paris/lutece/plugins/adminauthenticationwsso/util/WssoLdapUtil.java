@@ -108,7 +108,7 @@ public class WssoLdapUtil
 
             NamingEnumeration userResults = LdapUtil.searchUsers( context, strUserSearchFilter, getUserDnSearchBase(  ), "", scUserSearchControls );
 
-            AppLogService.debug( AdminWssoUser.class.toString(  ) + " : Search users - Email : " + strUserSearchFilter );
+            AppLogService.debug( "Search of users in the directory: by email" );
 
             while ( ( userResults != null ) && userResults.hasMore(  ) )
             {
@@ -126,8 +126,7 @@ public class WssoLdapUtil
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " +  strUserSearchFilter  + " - last name is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no last name" );
                 }
 
                 //First Name
@@ -140,8 +139,7 @@ public class WssoLdapUtil
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " + strUserSearchFilter + " - first name is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no first name" );
                 }
 
                 //Email
@@ -154,8 +152,7 @@ public class WssoLdapUtil
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " + strUserSearchFilter + " - e-mail is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no e-mail" );
                 }
 
                 //guid
@@ -172,22 +169,17 @@ public class WssoLdapUtil
                     user.setFirstName( strFirstName );
                     user.setEmail( strEmail );
                     userList.add( user );
-                    AppLogService.debug( WssoLdapUtil.class.toString(  ) + " : Result " +
-                            "- LastName : " +  user.getLastName(  ) + 
-                            "- FirstName : " + user.getFirstName(  ) + 
-                            "- Email : " + user.getEmail(  ) );
                 }
                 else
                 {
-                    AppLogService.error( "Error while searching for users '" + attributes.toString(  ) +
-                        "' with search filter : " +  strUserSearchFilter + " - guid is null" );
+                    AppLogService.error( "Search of users in the directory: an entry has no guid" );
                 }
             }
             return userList;
         }
         catch ( CommunicationException e )
         {
-            AppLogService.error( "Error while searching for users '" + "' with search filter : " + strUserSearchFilter , e );
+            AppLogService.error( "The directory can not be reached, search base : " + getUserDnSearchBase(  ), e );
             return userList;
         }
         catch ( NamingException e )
