@@ -33,10 +33,13 @@
  */
 package fr.paris.lutece.plugins.adminauthenticationwsso;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import fr.paris.lutece.plugins.priority.annotation.LutecePriority;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.authentication.AdminAuthentication;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ldap.LdapUtil;
 
@@ -74,6 +77,10 @@ import jakarta.servlet.http.HttpServletRequest;
 @LutecePriority( "adminAuthenticationModule.AdminWssoAuthentication" )
 public class AdminWssoAuthentication implements AdminAuthentication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog LDAP_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_UNREACHABLE = "unreachable";
+    private static final String KEY_SEARCH = "search";
     //Constant
     private static final String CONSTANT_WILDCARD = "*";
 
@@ -370,7 +377,10 @@ public class AdminWssoAuthentication implements AdminAuthentication
             NamingEnumeration userResults = LdapUtil.searchUsers( context, strUserSearchFilter,
                     getUserDnSearchBase(  ), "", _scUserSearchControls );
 
-            AppLogService.debug( "Search of users in the directory: by last name, first name and email" );
+            LOGGER.debug( "Search of users in the directory: by last name, first name and email" );
+
+            int nWithoutName = 0;
+            int nWithoutGuid = 0;
 
             while ( ( userResults != null ) && userResults.hasMore(  ) )
             {
@@ -388,7 +398,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 }
                 else
                 {
-                    AppLogService.error( "Search of users in the directory: an entry has no last name" );
+                    nWithoutName++;
                 }
 
                 //First Name
@@ -399,10 +409,6 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 {
                     strFirstName = attributeFirstName.get(  ).toString(  );
                 }
-                else
-                {
-                    AppLogService.error( "Search of users in the directory: an entry has no first name" );
-                }
 
                 //Email
                 Attribute attributeEmail = attributes.get( ATTRIBUTE_EMAIL );
@@ -411,10 +417,6 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 if ( attributeLastName != null )
                 {
                     strEmail = attributeEmail.get(  ).toString(  );
-                }
-                else
-                {
-                    AppLogService.error( "Search of users in the directory: an entry has no e-mail" );
                 }
 
                 //guid
@@ -433,11 +435,19 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 }
                 else
                 {
-                    AppLogService.error( "Search of users in the directory: an entry has no guid" );
+                    nWithoutGuid++;
                 }
             }
 
-            AppLogService.debug( "Search of users in the directory: " + userList.size(  ) + " result(s)" );
+            LDAP_ERRORS.end( KEY_UNREACHABLE );
+            LDAP_ERRORS.end( KEY_SEARCH );
+
+            if ( nWithoutName > 0 || nWithoutGuid > 0 )
+            {
+                LOGGER.warn( "Search of users in the directory: {} entries without last name, {} entries without guid (not listed)", nWithoutName, nWithoutGuid );
+            }
+
+            LOGGER.debug( "Search of users in the directory: {} result(s)", userList.size(  ) );
 
             Collections.sort( userList, COMPARATOR_USER );
 
@@ -445,13 +455,13 @@ public class AdminWssoAuthentication implements AdminAuthentication
         }
         catch ( CommunicationException e )
         {
-            AppLogService.error( "The directory can not be reached, search base : " + getUserDnSearchBase(  ), e );
+            LDAP_ERRORS.errorWithoutException( KEY_UNREACHABLE, "The directory cannot be reached: " + RepeatedErrorLog.describe( e ), e );
 
             return null;
         }
         catch ( NamingException e )
         {
-            AppLogService.error( "Error while searching for users", e );
+            LDAP_ERRORS.errorWithoutException( KEY_SEARCH, "The search in the directory failed: " + RepeatedErrorLog.describe( e ), e );
 
             return null;
         }
@@ -495,7 +505,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
 
             NamingEnumeration userResults = LdapUtil.searchUsers( context, strUserSearchFilter,
                     getUserDnSearchBase(  ), "", _scUserSearchControls );
-            AppLogService.debug( "Search of a user in the directory by guid" );
+            LOGGER.debug( "Search of a user in the directory by guid" );
 
             int count = 0;
 
@@ -516,12 +526,14 @@ public class AdminWssoAuthentication implements AdminAuthentication
                 count++;
             }
 
-            AppLogService.debug( "Search of a user in the directory: " + count + " result(s)" );
+            LDAP_ERRORS.end( KEY_UNREACHABLE );
+            LDAP_ERRORS.end( KEY_SEARCH );
+            LOGGER.debug( "Search of a user in the directory: {} result(s)", count );
 
             // More than one user found (failure)
             if ( count > 1 )
             {
-                AppLogService.error( "More than one entry in the directory for a guid" );
+                LOGGER.error( "More than one entry in the directory for a guid" );
 
                 return null;
             }
@@ -530,13 +542,13 @@ public class AdminWssoAuthentication implements AdminAuthentication
         }
         catch ( CommunicationException e )
         {
-            AppLogService.error( "The directory can not be reached, search base : " + getUserDnSearchBase(  ), e );
+            LDAP_ERRORS.errorWithoutException( KEY_UNREACHABLE, "The directory cannot be reached: " + RepeatedErrorLog.describe( e ), e );
 
             return null;
         }
         catch ( NamingException e )
         {
-            AppLogService.error( "Error while searching for users", e );
+            LDAP_ERRORS.errorWithoutException( KEY_SEARCH, "The search in the directory failed: " + RepeatedErrorLog.describe( e ), e );
 
             return null;
         }

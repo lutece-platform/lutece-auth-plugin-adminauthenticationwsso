@@ -53,7 +53,6 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.user.attribute.AdminUserFieldListenerService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.enterprise.inject.spi.CDI;
@@ -74,6 +73,8 @@ import java.util.stream.Collectors;
 
 import javax.naming.directory.DirContext;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 @ApplicationScoped
 @Named( "adminUserImportService" )
@@ -81,6 +82,7 @@ import org.apache.commons.lang3.StringUtils;
 @LutecePriority( "adminUserImportService.WssoAdminUserImportService" )
 public class WssoAdminUserImportService extends ImportAdminUserService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     
     //Constants
     private static final String CONSTANT_RIGHT = "right";
@@ -197,7 +199,7 @@ public class WssoAdminUserImportService extends ImportAdminUserService
             }
             catch( ParseException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.debug( "Import of WSSO users, line {}: the date of the last login is not valid, it is ignored", nLineNumber );
                 dateParsed = null;
             }
 
@@ -227,7 +229,7 @@ public class WssoAdminUserImportService extends ImportAdminUserService
             };
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_USER_EMAIL_NOT_FOUND, args, locale );
             listMessages.add( new CSVMessageDescriptor(CSVMessageLevel.ERROR, nLineNumber , strErrorMessage ) );
-            AppLogService.info( "Import of WSSO users, line {}: the email is not in the LDAP directory", nLineNumber );
+            LOGGER.info( "Import of WSSO users, line {}: the email is not in the LDAP directory", nLineNumber );
         }
         else if ( userList.size( ) > 1 )
         {
@@ -236,7 +238,7 @@ public class WssoAdminUserImportService extends ImportAdminUserService
             };
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_SEVERAL_SAME_EMAIL, args, locale );
             listMessages.add( new CSVMessageDescriptor(CSVMessageLevel.ERROR, nLineNumber , strErrorMessage ) );
-            AppLogService.info( "Import of WSSO users, line {}: the email is several times in the LDAP directory", nLineNumber );
+            LOGGER.info( "Import of WSSO users, line {}: the email is several times in the LDAP directory", nLineNumber );
         }
         else
         {
@@ -436,7 +438,7 @@ public class WssoAdminUserImportService extends ImportAdminUserService
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( "Import of WSSO users, line {}: the attributes were not imported", nLineNumber, e );
 
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_IMPORTING_ATTRIBUTES, locale );
             CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strErrorMessage );

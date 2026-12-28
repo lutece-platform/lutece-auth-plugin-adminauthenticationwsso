@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.adminauthenticationwsso.service;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -46,7 +49,6 @@ import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserFilter;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.service.plugin.Plugin;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.xml.XmlUtil;
@@ -60,6 +62,7 @@ import java.util.regex.Pattern;
  */
 public class WssoAdminUsersFileGeneratorService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /////////////////////////////////////////////////////////////////////////////////
     // Constants
     private static final String DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
@@ -203,12 +206,12 @@ public class WssoAdminUsersFileGeneratorService
         }
         catch ( IOException e )
         {
-            AppLogService.error( e.getMessage(  ), e );
+            LOGGER.error( "The file of the WSSO users was not written", e );
             sbLogs.append( LOG_MESSAGE_NOK + strFileName );
         }
         catch ( NullPointerException e )
         {
-            AppLogService.error( e.getMessage(  ), e );
+            LOGGER.error( "The file of the WSSO users was not written", e );
             sbLogs.append( LOG_MESSAGE_NOK + strFileName );
         }
 

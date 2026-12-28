@@ -33,9 +33,12 @@
  */
 package fr.paris.lutece.plugins.adminauthenticationwsso.util;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import fr.paris.lutece.plugins.adminauthenticationwsso.AdminWssoAuthentication;
 import fr.paris.lutece.plugins.adminauthenticationwsso.AdminWssoUser;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ldap.LdapUtil;
 import java.text.MessageFormat;
@@ -53,6 +56,10 @@ import javax.naming.directory.SearchResult;
 
 public class WssoLdapUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog LDAP_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_UNREACHABLE = "unreachable";
+    private static final String KEY_SEARCH = "search";
     private static final String CONSTANT_WILDCARD = "*";
     
     private static final String PROPERTY_USER_DN_SEARCH_FILTER_BY_CRITERIA = "adminauthenticationwsso.ldap.userSearch.criteria";
@@ -81,7 +88,7 @@ public class WssoLdapUtil
         }
         catch( Exception e)
         {
-            AppLogService.error( "Unable to open a new connection to LDAP to "+ getProviderUrl(  ), e );
+            LDAP_ERRORS.errorWithoutException( KEY_UNREACHABLE, "The connection to the directory cannot be opened: " + RepeatedErrorLog.describe( e ), e );
             return null;
         }
     }
@@ -108,7 +115,10 @@ public class WssoLdapUtil
 
             NamingEnumeration userResults = LdapUtil.searchUsers( context, strUserSearchFilter, getUserDnSearchBase(  ), "", scUserSearchControls );
 
-            AppLogService.debug( "Search of users in the directory: by email" );
+            LOGGER.debug( "Search of users in the directory: by email" );
+
+            int nWithoutName = 0;
+            int nWithoutGuid = 0;
 
             while ( ( userResults != null ) && userResults.hasMore(  ) )
             {
@@ -126,7 +136,7 @@ public class WssoLdapUtil
                 }
                 else
                 {
-                    AppLogService.error( "Search of users in the directory: an entry has no last name" );
+                    nWithoutName++;
                 }
 
                 //First Name
@@ -137,10 +147,6 @@ public class WssoLdapUtil
                 {
                     strFirstName = attributeFirstName.get(  ).toString(  );
                 }
-                else
-                {
-                    AppLogService.error( "Search of users in the directory: an entry has no first name" );
-                }
 
                 //Email
                 Attribute attributeEmail = attributes.get( ATTRIBUTE_EMAIL );
@@ -149,10 +155,6 @@ public class WssoLdapUtil
                 if ( attributeLastName != null )
                 {
                     strEmail = attributeEmail.get(  ).toString(  );
-                }
-                else
-                {
-                    AppLogService.error( "Search of users in the directory: an entry has no e-mail" );
                 }
 
                 //guid
@@ -172,19 +174,27 @@ public class WssoLdapUtil
                 }
                 else
                 {
-                    AppLogService.error( "Search of users in the directory: an entry has no guid" );
+                    nWithoutGuid++;
                 }
             }
+            LDAP_ERRORS.end( KEY_UNREACHABLE );
+            LDAP_ERRORS.end( KEY_SEARCH );
+
+            if ( nWithoutName > 0 || nWithoutGuid > 0 )
+            {
+                LOGGER.warn( "Search of users in the directory: {} entries without last name, {} entries without guid (not listed)", nWithoutName, nWithoutGuid );
+            }
+
             return userList;
         }
         catch ( CommunicationException e )
         {
-            AppLogService.error( "The directory can not be reached, search base : " + getUserDnSearchBase(  ), e );
+            LDAP_ERRORS.errorWithoutException( KEY_UNREACHABLE, "The directory cannot be reached: " + RepeatedErrorLog.describe( e ), e );
             return userList;
         }
         catch ( NamingException e )
         {
-            AppLogService.error( "Error while searching for users", e );
+            LDAP_ERRORS.errorWithoutException( KEY_SEARCH, "The search in the directory failed: " + RepeatedErrorLog.describe( e ), e );
             return userList;
         }
     }
