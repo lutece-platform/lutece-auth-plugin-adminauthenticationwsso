@@ -473,7 +473,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
             }
             catch ( NamingException naming )
             {
-                //todo
+                LDAP_ERRORS.warnWithoutException( "admin.wsso.close", "A connection to the directory cannot be closed: " + RepeatedErrorLog.describe( naming ), naming );
             }
         }
     }
@@ -560,7 +560,7 @@ public class AdminWssoAuthentication implements AdminAuthentication
             }
             catch ( NamingException naming )
             {
-                //todo
+                LDAP_ERRORS.warnWithoutException( "admin.wsso.close", "A connection to the directory cannot be closed: " + RepeatedErrorLog.describe( naming ), naming );
             }
         }
     }
